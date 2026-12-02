@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block title %}پارک‌ها و اماکن | سپهران{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container-fluid app-container">
+    {% comment %} <nav aria-label="breadcrumb" class="mb-3"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'places:index' %}">خانه</a></li><li class="breadcrumb-item active">اماکن</li></ol></nav> {% endcomment %}
+    <div class="page-hero-inner">
+      <div class="page-hero-copy">
+        {% comment %} <span class="section-kicker">مجموعه داده سپهران</span> {% endcomment %}
+        <h1 class="page-title">پارک‌ها و اماکن تفریحی</h1>
+        <p>در میان داده‌های ثبت‌شده جستجو کن، دسته‌بندی موردنظر را انتخاب کن و جزئیات هر مکان را ببین.</p>
+      </div>
+      <div class="page-actions">
+        <a href="{% url 'webgis:map' %}" class="btn btn-soft"><i class="bi bi-map"></i> مشاهده روی نقشه</a>
+        {% if is_admin %}<a href="{% url 'places:create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> ثبت مکان جدید</a>{% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-space-sm pt-0">
+  <div class="container-fluid app-container">
+    <div class="list-toolbar">
+      <div class="list-toolbar-main">
+        <form class="list-search-inline" method="get">
+          <i class="bi bi-search"></i>
+          <input class="form-control" type="search" name="q" value="{{ filters.q }}" placeholder="جستجو در نام، آدرس یا توضیحات..." aria-label="جستجوی مکان">
+          {% if filters.category %}<input type="hidden" name="category" value="{{ filters.category }}">{% endif %}
+          {% if filters.rating %}<input type="hidden" name="rating" value="{{ filters.rating }}">{% endif %}
+        </form>
+        <button class="btn btn-soft" type="button" data-bs-toggle="offcanvas" data-bs-target="#filtersCanvas"><i class="bi bi-sliders"></i> فیلترها</button>
+      </div>
+      <span class="result-summary">{{ places|length }} نتیجه</span>
+      <div class="view-switch" aria-label="نوع نمایش">
+        <button class="btn active" type="button" data-view-mode="grid" aria-label="نمایش شبکه‌ای" data-bs-toggle="tooltip" title="نمایش شبکه‌ای"><i class="bi bi-grid-3x3-gap"></i></button>
+        <button class="btn" type="button" data-view-mode="list" aria-label="نمایش فهرستی" data-bs-toggle="tooltip" title="نمایش فهرستی"><i class="bi bi-list-ul"></i></button>
+      </div>
+    </div>
+
+    {% if filters.q or filters.category or filters.rating %}
+    <div class="filter-chips">
+      {% if filters.q %}<span class="filter-chip"><i class="bi bi-search"></i> جستجو: {{ filters.q }}</span>{% endif %}
+      {% if filters.category %}
+        {% for value,label in categories %}{% if filters.category == value %}<span class="filter-chip"><i class="bi bi-tag"></i> {{ label }}</span>{% endif %}{% endfor %}
+      {% endif %}
+      {% if filters.rating %}
+      <span class="filter-chip">
+          <i class="bi bi-star-fill"></i>
+          {{ filters.rating }} ستاره به بالا
+      </span>
+      {% endif %}
+      <a class="filter-chip" href="{% url 'places:places' %}"><i class="bi bi-x-lg"></i> پاک کردن همه</a>
+    </div>
+    {% endif %}
+
+    <div class="place-results-grid" data-place-grid>
+      {% for place in places %}
+      <article class="place-card-modern">
+        <div class="place-card-media">
+          {% if place.image %}<img src="{{ place.image.url }}" alt="{{ place.title }}" loading="lazy">{% else %}<div class="media-placeholder"><i class="bi bi-image"></i></div>{% endif %}
+          <span class="category-badge">
+            {% if place.category == 'PARK' %}<i class="bi bi-tree-fill"></i>{% elif place.category == 'FOREST' %}<i class="bi bi-trees"></i>{% elif place.category == 'AMUSEMENT' %}<i class="bi bi-ticket-perforated-fill"></i>{% elif place.category == 'RECREATIONAL' %}<i class="bi bi-stars"></i>{% else %}<i class="bi bi-building"></i>{% endif %}
+            {{ place.get_category_display }}
+          </span>
+        </div>
+        <div class="place-card-body">
+          <h3>{{ place.title }}</h3>
+          <div class="place-card-rating"><i class="bi bi-star-fill"></i>{% if place.rating_avg is not None %}{{ place.rating_avg|floatformat:1 }}  ({{ place.rating_count }} رای){% else %}امتیازی ثبت نشده{% endif %}</div>
+          <p>{{ place.description|default:place.address|truncatechars:120 }}</p>
+          <div class="place-card-footer">
+            <span class="place-address"><i class="bi bi-geo-alt"></i> {{ place.address|default:'آدرس ثبت نشده'|truncatechars:48 }}</span>
+            <div class="d-flex gap-2">
+              <a class="btn btn-soft btn-sm" href="{% url 'places:detail' place.pk %}">جزئیات</a>
+              {% if place.has_coordinates %}<button class="btn btn-primary btn-sm" type="button" data-google-route data-lat="{{ place.latitude }}" data-lng="{{ place.longitude }}"><i class="bi bi-google"></i> مسیر</button>{% endif %}
+              {% if is_admin %}<a class="btn btn-soft btn-sm" href="{% url 'places:edit' place.pk %}"><i class="bi bi-pencil"></i> ویرایش</a>{% endif %}
+            </div>
+          </div>
+        </div>
+      </article>
+      {% empty %}
+      <div class="empty-state" style="grid-column:1/-1"><span class="empty-state-icon"><i class="bi bi-search"></i></span><h3>نتیجه‌ای پیدا نشد</h3><p class="text-muted-sp">عبارت جستجو یا فیلترها را تغییر بده.</p><a class="btn btn-soft" href="{% url 'places:places' %}">حذف فیلترها</a></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<div class="offcanvas offcanvas-start filter-offcanvas" tabindex="-1" id="filtersCanvas" aria-labelledby="filtersCanvasLabel">
+  <div class="offcanvas-header">
+    <div><h5 class="offcanvas-title fw-bold" id="filtersCanvasLabel">فیلتر مکان‌ها</h5><small class="text-muted-sp">نتایج را محدودتر و دقیق‌تر کن.</small></div>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="بستن"></button>
+  </div>
+  <div class="offcanvas-body">
+    <form method="get" class="d-grid gap-3">
+      <div class="filter-section">
+        <label class="form-label fw-bold" for="filter-q">جستجو</label>
+        <div class="input-group"><span class="input-group-text bg-white"><i class="bi bi-search"></i></span><input id="filter-q" class="form-control" type="search" name="q" value="{{ filters.q }}" placeholder="نام یا آدرس"></div>
+      </div>
+      <div class="filter-section">
+        <label class="form-label fw-bold" for="filter-category">دسته‌بندی</label>
+        <select id="filter-category" class="form-select" name="category">
+          <option value="">همه دسته‌ها</option>
+          {% for value,label in categories %}<option value="{{ value }}" {% if filters.category == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="filter-section">
+        <label class="form-label fw-bold" for="filter-rating">امتیاز</label>
+        <select id="filter-rating" class="form-select" name="rating">
+          <option value="">همه امتیازها</option>
+          <option value="4" {% if filters.rating == "4" %}selected{% endif %}>۴ ستاره و بیشتر</option>
+          <option value="3" {% if filters.rating == "3" %}selected{% endif %}>۳ ستاره و بیشتر</option>
+          <option value="2" {% if filters.rating == "2" %}selected{% endif %}>۲ ستاره و بیشتر</option>
+          <option value="1" {% if filters.rating == "1" %}selected{% endif %}>۱ ستاره و بیشتر</option>
+        </select>
+      </div>
+      <div class="d-grid gap-2 mt-2"><button class="btn btn-primary" type="submit"><i class="bi bi-check2"></i> اعمال فیلتر</button><a class="btn btn-soft" href="{% url 'places:places' %}">پاک کردن فیلترها</a></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

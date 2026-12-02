@@ -1,0 +1,602 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}نقشه تعاملی | سپهران{% endblock %}
+{% block body_class %}map-page{% endblock %}
+{% block main_class %}app-main map-main-shell{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  /* پنل مستقل جزئیات مکان */
+  .place-detail-panel {
+    --bs-offcanvas-width: min(92vw, 430px);
+    width: var(--bs-offcanvas-width) !important;
+    border: 0;
+    background: #fbfcfa;
+    box-shadow: 18px 0 55px rgba(20, 58, 45, .18);
+  }
+
+  .place-detail-panel .offcanvas-header {
+    min-height: 82px;
+    padding: 1rem 1.1rem;
+    border-bottom: 1px solid var(--sp-border);
+    background: rgba(255, 255, 255, .96);
+  }
+
+  .place-detail-heading {
+    min-width: 0;
+    display: grid;
+    gap: .25rem;
+  }
+
+  .place-detail-heading h5 {
+    margin: 0;
+    color: var(--sp-primary-deep);
+    font-size: 1.25rem;
+    font-weight: 800;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .place-detail-panel .offcanvas-body {
+    padding: 0;
+    overflow-y: auto;
+  }
+
+  .place-detail-shell {
+    padding: 1rem;
+  }
+
+  .place-detail-cover {
+    position: relative;
+    min-height: 220px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+    background: linear-gradient(145deg, #e4eee8, #ceddd3);
+    border-radius: 22px;
+  }
+
+  .place-detail-cover img {
+    width: 100%;
+    height: 235px;
+    object-fit: cover;
+  }
+
+  .place-detail-cover-placeholder {
+    height: 235px;
+    display: grid;
+    place-items: center;
+    color: rgba(31, 107, 82, .38);
+    font-size: 3rem;
+  }
+
+  .place-detail-rating {
+    position: absolute;
+    right: .8rem;
+    bottom: .8rem;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .48rem .7rem;
+    color: #7c5a18;
+    background: rgba(255, 255, 255, .94);
+    border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 999px;
+    box-shadow: var(--sp-shadow-sm);
+    backdrop-filter: blur(10px);
+    font-size: .86rem;
+    font-weight: 700;
+  }
+
+  .place-detail-rating i {
+    color: var(--sp-accent);
+  }
+
+  .place-detail-section {
+    padding: 1rem;
+    margin-bottom: .8rem;
+    background: #fff;
+    border: 1px solid var(--sp-border);
+    border-radius: 18px;
+    box-shadow: var(--sp-shadow-xs);
+  }
+
+  .place-detail-section h6 {
+    margin: 0 0 .7rem;
+    color: var(--sp-primary-deep);
+    font-weight: 800;
+  }
+
+  .place-detail-description {
+    margin: 0;
+    color: #52625a;
+    line-height: 1.9;
+    white-space: pre-line;
+  }
+
+  .place-detail-facts {
+    display: grid;
+    gap: .55rem;
+  }
+
+  .place-detail-fact {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    align-items: start;
+    gap: .7rem;
+    padding: .7rem;
+    background: var(--sp-surface-soft);
+    border: 1px solid #edf1ee;
+    border-radius: 14px;
+  }
+
+  .place-detail-fact-icon {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    color: var(--sp-primary);
+    background: var(--sp-primary-soft);
+    border-radius: 11px;
+  }
+
+  .place-detail-fact small {
+    display: block;
+    color: var(--sp-muted);
+    font-size: .78rem;
+  }
+
+  .place-detail-fact strong {
+    display: block;
+    color: var(--sp-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .place-detail-comments {
+    display: grid;
+    gap: .65rem;
+  }
+
+  .place-detail-comment {
+    padding: .85rem;
+    background: var(--sp-surface-soft);
+    border: 1px solid #edf1ee;
+    border-radius: 14px;
+  }
+
+  .place-detail-comment-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .8rem;
+    margin-bottom: .35rem;
+  }
+
+  .place-detail-comment-head strong {
+    color: var(--sp-primary-deep);
+  }
+
+  .place-detail-comment-head time {
+    color: var(--sp-muted);
+    font-size: .75rem;
+    white-space: nowrap;
+  }
+
+  .place-detail-comment p {
+    margin: 0;
+    color: #53635b;
+    line-height: 1.8;
+  }
+
+  .place-detail-empty {
+    padding: 1rem;
+    color: var(--sp-muted);
+    text-align: center;
+    background: var(--sp-surface-soft);
+    border: 1px dashed #d4ddd7;
+    border-radius: 14px;
+  }
+
+  .place-detail-actions {
+    position: sticky;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .55rem;
+    padding: .85rem 1rem 1rem;
+    background: linear-gradient(to top, #fbfcfa 76%, rgba(251, 252, 250, 0));
+    z-index: 2;
+  }
+
+  .place-detail-actions .btn:last-child:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .place-detail-loading {
+    display: grid;
+    place-items: center;
+    min-height: 340px;
+    padding: 2rem;
+    color: var(--sp-muted);
+    text-align: center;
+  }
+
+  .place-detail-error {
+    margin: 1rem;
+    padding: 1rem;
+    color: #8d3734;
+    background: #fbeceb;
+    border: 1px solid #edc5c3;
+    border-radius: 16px;
+  }
+
+  /* وقتی پنل جزئیات باز است، نقشه مثل پنل اصلی کوچک شود. */
+  @media (min-width: 992px) {
+    body.map-page.place-detail-panel-open #main-map {
+      right: 430px;
+      width: calc(100% - 430px);
+      transition: right .28s ease, width .28s ease;
+    }
+
+    body.map-page.place-detail-panel-open .map-search-floating {
+      right: 446px;
+      transition: right .28s ease;
+    }
+
+    body.map-page.place-detail-panel-open .map-status-chip {
+      right: 446px;
+      transition: right .28s ease;
+    }
+
+    body.map-page.place-detail-panel-open .map-category-chips {
+      right: calc(446px + 360px);
+      max-width: calc(100% - 890px);
+      transition: right .28s ease, max-width .28s ease;
+    }
+  }
+
+  @media (max-width: 991.98px) {
+    .place-detail-panel {
+      --bs-offcanvas-width: min(100vw, 430px);
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="map-workspace" id="map-export-area">
+  <div id="main-map" aria-label="نقشه تعاملی سپهران"></div>
+
+  <div class="map-search-floating" id="map-search-overlay">
+    <div class="map-search-control">
+      <i class="bi bi-search"></i>
+      <input id="map-search-input" type="search" autocomplete="off" placeholder="جستجوی پارک، شهربازی یا مکان..." aria-label="جستجوی مکان روی نقشه">
+      <button id="map-search-clear" type="button" aria-label="پاک کردن جستجو"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div id="map-search-suggestions" class="map-search-suggestions" hidden></div>
+  </div>
+
+  <div class="map-category-chips" aria-label="دسته‌بندی‌های نقشه">
+    <button class="map-category-chip" type="button" data-category-chip="PARK">
+      <span class="chip-icon" style="background:#249771"><i class="bi bi-tree-fill"></i></span>
+      <span>پارک</span>
+    </button>
+
+    <button class="map-category-chip" type="button" data-category-chip="FOREST">
+      <span class="chip-icon" style="background:#0f5138"><i class="bi bi-tree"></i></span>
+      <span>بوستان جنگلی</span>
+    </button>
+
+    <button class="map-category-chip" type="button" data-category-chip="RECREATIONAL">
+      <span class="chip-icon" style="background:#d4574f"><i class="bi bi-stars"></i></span>
+      <span>مجموعه تفریحی</span>
+    </button>
+
+    <button class="map-category-chip" type="button" data-category-chip="AMUSEMENT">
+      <span class="chip-icon" style="background:#e99a3b"><i class="bi bi-ticket-perforated-fill"></i></span>
+      <span>شهربازی</span>
+    </button>
+
+    <button class="map-category-chip" type="button" data-category-chip="OTHER">
+      <span class="chip-icon" style="background:#6d7890"><i class="bi bi-building"></i></span>
+      <span>سایر</span>
+    </button>
+  </div>
+
+  <nav class="map-tool-rail" aria-label="ابزارهای نقشه">
+    <div class="map-tool-group">
+      <button class="map-tool-btn" type="button" data-map-panel-target="results" data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-placement="right" title="نتایج"><i class="bi bi-list-ul"></i></button>
+      <button class="map-tool-btn" type="button" data-map-panel-target="filters" data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-placement="right" title="فیلترها"><i class="bi bi-sliders"></i></button>
+      <button class="map-tool-btn" type="button" data-map-panel-target="layers" data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-placement="right" title="لایه‌ها"><i class="bi bi-layers"></i></button>
+      {% if is_admin %}
+      <button class="map-tool-btn" type="button" data-map-panel-target="analysis" data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-placement="right" title="تحلیل مناطق"><i class="bi bi-bar-chart"></i></button>
+      {% endif %}
+    </div>
+
+    <div class="map-tool-group">
+      <button class="map-tool-btn" id="locate-user" type="button" data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-placement="right" title="موقعیت من"><i class="bi bi-crosshair"></i></button>
+      <button class="map-tool-btn" id="fit-all" type="button" data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-placement="right" title="نمایش همه"><i class="bi bi-arrows-fullscreen"></i></button>
+      {% if is_admin %}
+      <button class="map-tool-btn" id="toggle-add-mode" type="button" data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-placement="right" title="ثبت مکان با کلیک"><i class="bi bi-geo-alt"></i></button>
+      <button class="map-tool-btn" id="export-map-image" type="button" data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-placement="right" title="خروجی تصویر"><i class="bi bi-camera"></i></button>
+      {% endif %}
+    </div>
+  </nav>
+
+  {% comment %} <div class="map-status-chip">
+    <i class="bi bi-globe2"></i>
+    <span>WGS84 · EPSG:4326</span>
+    <span id="map-feature-count">۰ مکان</span>
+  </div> {% endcomment %}
+
+  <div id="route-status" class="route-status" hidden>
+    <button id="route-clear-btn" type="button" class="route-clear-btn" aria-label="حذف مسیر">
+      <i class="bi bi-x-lg"></i>
+    </button>
+    <div id="route-status-content"></div>
+  </div>
+
+  <div id="map-loading" class="map-loading">
+    <div class="map-loading-card">
+      <span class="spinner-border spinner-border-sm text-success" aria-hidden="true"></span>
+      <span>در حال بروزرسانی نقشه...</span>
+    </div>
+  </div>
+</div>
+
+<!-- پنل مستقل جزئیات مکان؛ بدون تب و جدا از پنل ابزارها -->
+<div class="offcanvas offcanvas-start place-detail-panel"
+     data-bs-scroll="true"
+     data-bs-backdrop="false"
+     tabindex="-1"
+     id="placeDetailPanel"
+     aria-labelledby="placeDetailTitle">
+  <div class="offcanvas-header">
+    <div class="place-detail-heading">
+      <span class="category-badge" id="place-detail-category">مکان</span>
+      <h5 id="placeDetailTitle">جزئیات مکان</h5>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="بستن"></button>
+  </div>
+  <div class="offcanvas-body">
+    <div id="place-detail-content" aria-live="polite">
+      <div class="place-detail-loading">
+        <div>
+          <span class="spinner-border spinner-border-sm text-success" aria-hidden="true"></span>
+          <p class="mt-2 mb-0">در حال دریافت اطلاعات مکان...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- پنل اصلی ابزارهای نقشه -->
+<div class="offcanvas offcanvas-start map-panel"
+     data-bs-scroll="true"
+     data-bs-backdrop="false"
+     tabindex="-1"
+     id="mapPanel"
+     aria-labelledby="mapPanelTitle">
+  <div class="offcanvas-header">
+    <div>
+      <h5 class="offcanvas-title" id="mapPanelTitle">ابزارهای نقشه</h5>
+      <small class="text-muted-sp" id="mapPanelSubtitle">نتایج و کنترل‌های نقشه</small>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="بستن"></button>
+  </div>
+
+  <div class="offcanvas-body">
+    <ul class="nav nav-pills map-panel-tabs" role="tablist">
+      <li class="nav-item"><button class="nav-link active" type="button" data-map-pane-tab="results"><i class="bi bi-list-ul"></i> نتایج</button></li>
+      <li class="nav-item"><button class="nav-link" type="button" data-map-pane-tab="filters"><i class="bi bi-sliders"></i> فیلتر</button></li>
+      <li class="nav-item"><button class="nav-link" type="button" data-map-pane-tab="layers"><i class="bi bi-layers"></i> لایه‌ها</button></li>
+      {% if is_admin %}
+      <li class="nav-item"><button class="nav-link" type="button" data-map-pane-tab="analysis"><i class="bi bi-bar-chart"></i> تحلیل</button></li>
+      {% endif %}
+    </ul>
+
+    <div class="map-panel-content">
+      <section class="map-pane active" data-map-pane="results">
+        <div class="panel-section">
+          <h3>مکان‌های نمایش‌داده‌شده</h3>
+          <p>روی هر نتیجه کلیک کنید تا جزئیات آن مکان باز شود.</p>
+          <div id="result-list" class="result-list-modern">
+            <div class="text-center text-muted-sp py-4"><span class="spinner-border spinner-border-sm"></span> در حال بارگذاری...</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="map-pane" data-map-pane="filters">
+        <div class="panel-section">
+          <h3>فیلتر دسته‌بندی</h3>
+          <p>نوع مکان‌های قابل نمایش را محدود کنید.</p>
+          <select id="map-category" class="form-select">
+            <option value="">همه دسته‌ها</option>
+            {% for value,label in categories %}
+            <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="panel-section">
+          <h3>فیلتر امتیاز</h3>
+          <p>مکان‌ها را بر اساس امتیاز کاربران محدود کنید.</p>
+          <select id="map-rating" class="form-select">
+            <option value="">
+              همه امتیازها
+            </option>
+            <option value="5">
+              ۵ ستاره
+            </option>
+            <option value="4">
+              ۴ ستاره و بیشتر
+            </option>
+            <option value="3">
+              ۳ ستاره و بیشتر
+            </option>
+            <option value="2">
+              ۲ ستاره و بیشتر
+            </option>
+          </select>
+        </div>
+
+        {% if is_admin %}
+        <div class="panel-section">
+          <h3>فیلتر منطقه</h3>
+          <p>فقط نقاط واقع در منطقه انتخابی را نمایش دهید.</p>
+          <select id="map-district" class="form-select">
+            <option value="">همه مناطق</option>
+            {% for district in districts %}
+            <option value="{{ district.number }}">{{ district.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+
+        <div class="d-grid gap-2">
+          <button id="apply-filters" class="btn btn-primary" type="button"><i class="bi bi-check2"></i> اعمال فیلترها</button>
+          <button id="clear-filters" class="btn btn-soft" type="button">حذف فیلترها</button>
+        </div>
+      </section>
+
+      <section class="map-pane" data-map-pane="layers">
+        <div class="panel-section">
+          <h3>لایه‌های نقشه</h3>
+          <p>نمایش لایه‌های عملیاتی و تحلیلی را کنترل کنید.</p>
+
+          <div class="layer-row">
+            <div class="layer-copy">
+              <span class="layer-icon"><i class="bi bi-geo-alt-fill"></i></span>
+              <div><strong>اماکن تفریحی</strong></div>
+            </div>
+            <div class="form-check form-switch"><input class="form-check-input" id="places-layer-toggle" type="checkbox" checked></div>
+          </div>
+
+          {% if geoserver_wms_url and geoserver_layer %}
+          <div class="layer-row">
+            <div class="layer-copy">
+              <span class="layer-icon"><i class="bi bi-server"></i></span>
+              <div><strong>لایه GeoServer</strong><small>WMS سمت سرور</small></div>
+            </div>
+            <div class="form-check form-switch"><input class="form-check-input" id="geoserver-place-toggle" type="checkbox"></div>
+          </div>
+          {% endif %}
+
+          {% if is_admin %}
+          <div class="layer-row">
+            <div class="layer-copy">
+              <span class="layer-icon"><i class="bi bi-grid"></i></span>
+              <div><strong>تراکم مناطق</strong></div>
+            </div>
+            <div class="form-check form-switch"><input class="form-check-input" id="district-density-toggle" type="checkbox"></div>
+          </div>
+          {% endif %}
+
+          {% if is_admin %}
+          <div class="layer-row">
+            <div class="layer-copy">
+              <span class="layer-icon"><i class="bi bi-grid"></i></span>
+              <div><strong>مرزبندی مناطق</strong></div>
+            </div>
+            <div class="form-check form-switch"><input class="form-check-input" id="district-boundary-toggle" type="checkbox"></div>
+          </div>
+          {% endif %}
+
+
+          {% if is_admin %}
+          <div class="layer-row">
+            <div class="layer-copy">
+              <span class="layer-icon"><i class="bi bi-hexagon-fill"></i></span>
+              <div>
+                <strong>دسترسی پویا</strong>
+              </div>
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" id="accessibility-toggle" type="checkbox">
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </section>
+
+      {% if is_admin %}
+      <section class="map-pane" data-map-pane="analysis">
+        <div class="panel-section" id="analysis-summary-section">
+          <h3>تراکم منطقه‌ای</h3>
+          <p>این لایه WMS تعداد مکان‌ها را در محدوده مناطق اداری نمایش می‌دهد.</p>
+          <div class="density-ramp"><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="d-flex justify-content-between text-muted-sp small"><span>کم</span><span>زیاد</span></div>
+        </div>
+
+        <div class="panel-section" id="accessibility-summary-section">
+          <h3>دسترسی فاصله‌محور</h3>
+          <p>برای هر سلول، اثر مکان‌های واقع در شعاع ۱٫۵ کیلومتر محاسبه می‌شود؛ مکان نزدیک‌تر وزن بیشتری دارد.</p>
+          <div class="density-ramp"><span style="background:#f7fcf0"></span><span style="background:#a8ddb5"></span><span style="background:#43a2ca"></span><span style="background:#0868ac"></span><span style="background:#084081"></span></div>
+          <div class="d-flex justify-content-between text-muted-sp small mb-3"><span>دسترسی ضعیف</span><span>دسترسی بسیار خوب</span></div>
+          <div class="small text-muted-sp">
+            سلول‌ها: <strong id="accessibility-cell-count">—</strong>
+          </div>
+        </div>
+
+        <div class="panel-section" id="district-click-report">
+          <h3>گزارش منطقه انتخاب‌شده</h3>
+          <p id="district-report-help">لایه مرزبندی مناطق را فعال کنید و روی یک منطقه کلیک کنید.</p>
+          <div id="district-report-content" class="district-report-empty">
+            <i class="bi bi-cursor"></i>
+            <span>هنوز منطقه‌ای انتخاب نشده است.</span>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3>گزارش مدیریتی کامل</h3>
+          <p>برای نمودارها و مقایسه تمام مناطق به داشبورد بروید.</p>
+          <a class="btn btn-soft w-100" href="{% url 'places:stats' %}"><i class="bi bi-grid-1x2"></i> باز کردن داشبورد</a>
+        </div>
+      </section>
+      {% endif %}
+
+      <section class="map-pane" data-map-pane="help">
+        <div class="panel-section">
+          <h3>راهنمای سریع</h3>
+          <p>جستجو در بالای نقشه پیشنهادهای لحظه‌ای نشان می‌دهد. ابزارهای سمت چپ برای فیلتر، لایه‌ها، موقعیت و خروجی هستند.</p>
+          <ul class="mb-0 text-muted-sp">
+            <li>روی هر نقطه کلیک کنید تا پنل مستقل جزئیات همان مکان باز شود.</li>
+            <li>در هر لحظه فقط یکی از دو پنل جزئیات یا ابزارها باز می‌ماند.</li>
+            <li>مسیریابی در یک تب جدید Google Maps و از موقعیت فعلی دستگاه شروع می‌شود.</li>
+            {% if is_admin %}<li>برای ثبت نقطه، حالت «ثبت مکان» را فعال و سپس روی نقشه کلیک کنید.</li>{% endif %}
+          </ul>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block site_footer %}{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% if is_admin %}<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>{% endif %}
+{% if is_admin %}<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.3.0/turf.min.js"></script>{% endif %}
+<script>
+window.SEPEHRAN_MAP = {
+  placesUrl: "{% url 'webgis:places_geojson' %}",
+  placeDetailUrlTemplate: "{% url 'webgis:place_detail_json' 0 %}",
+  searchUrl: "{% url 'places:search' %}",
+  districtStatsUrl: "{% url 'webgis:district_statistics' %}",
+  mapUrl: "{% url 'webgis:map' %}",
+  createUrl: "{% url 'places:create' %}",
+  isAdmin: {% if is_admin %}true{% else %}false{% endif %},
+  initialPlaceId: "{{ initial_place_id|escapejs }}",
+  routeToId: "{{ route_to_id|escapejs }}",
+  geoserverWmsUrl: "{{ geoserver_wms_url|escapejs }}",
+  geoserverLayer: "{{ geoserver_layer|escapejs }}",
+  districtWmsUrl: "{{ district_wms_url|escapejs }}",
+  districtWmsLayer: "{{ district_wms_layer|escapejs }}",
+  districtBoundaryUrl: "{% url 'webgis:district_boundaries' %}",
+};
+</script>
+<script src="{% static 'webgis/js/map.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}{% if mode == 'edit' %}ویرایش مکان{% else %}ثبت مکان{% endif %} | سپهران{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container-fluid app-container">
+    <nav aria-label="breadcrumb" class="mb-3"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'places:index' %}">خانه</a></li><li class="breadcrumb-item"><a href="{% url 'places:places' %}">اماکن</a></li><li class="breadcrumb-item active">{% if mode == 'edit' %}ویرایش{% else %}ثبت مکان{% endif %}</li></ol></nav>
+    <div class="page-hero-inner">
+      <div class="page-hero-copy"><span class="section-kicker">پنل مدیریت</span><h1 class="page-title">{% if mode == 'edit' %}ویرایش {{ place.title }}{% else %}ثبت مکان جدید{% endif %}</h1><p>اطلاعات توصیفی، موقعیت مکانی و وضعیت انتشار را در یک فرم منظم ثبت کنید.</p></div>
+      <a href="{% url 'places:places' %}" class="btn btn-soft"><i class="bi bi-arrow-right"></i> بازگشت</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-space-sm pt-0">
+  <div class="container-fluid app-container">
+    <form method="post" enctype="multipart/form-data" class="needs-validation" novalidate>{% csrf_token %}
+      {% if errors %}<div class="error-list mb-3">{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      <div class="admin-editor-layout">
+        <div class="editor-card">
+          <div class="editor-card-head"><h2>اطلاعات مکان</h2><p>فرم را در سه بخش کامل کنید.</p></div>
+          <ul class="nav nav-pills editor-tabs" id="editorTabs" role="tablist">
+            <li class="nav-item"><button class="nav-link active" id="basic-tab-button" data-bs-toggle="pill" data-bs-target="#basic-tab" type="button"><i class="bi bi-card-text"></i> اطلاعات اصلی</button></li>
+            <li class="nav-item"><button class="nav-link" id="location-tab-button" data-bs-toggle="pill" data-bs-target="#location-tab" type="button"><i class="bi bi-geo-alt"></i> موقعیت مکانی</button></li>
+            <li class="nav-item"><button class="nav-link" id="publish-tab-button" data-bs-toggle="pill" data-bs-target="#publish-tab" type="button"><i class="bi bi-image"></i> رسانه و انتشار</button></li>
+          </ul>
+
+          <div class="tab-content editor-tab-content">
+            <div class="tab-pane fade show active" id="basic-tab">
+              <div class="row g-3">
+                <div class="col-12"><div class="form-floating"><input class="form-control" id="title" name="title" value="{{ form.title|default:'' }}" placeholder="نام مکان" required><label for="title">نام مکان *</label><div class="invalid-feedback">نام مکان الزامی است.</div></div></div>
+                <div class="col-md-6"><div class="form-floating"><select class="form-select" id="category" name="category" required>{% for value,label in categories %}<option value="{{ value }}" {% if form.category == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><label for="category">دسته‌بندی *</label></div></div>
+                <div class="col-md-6"><div class="form-floating"><select class="form-select" id="status" name="status">{% for value,label in statuses %}<option value="{{ value }}" {% if form.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><label for="status">وضعیت</label></div></div>
+                <div class="col-md-6"><div class="form-floating"><input class="form-control" id="phone" name="phone" value="{{ form.phone|default:'' }}" placeholder="تلفن"><label for="phone">تلفن</label></div></div>
+                <div class="col-md-6"><div class="form-floating"><input class="form-control" id="price" type="number" min="0" name="price" value="{{ form.price|default:0 }}" placeholder="هزینه"><label for="price">هزینه / بلیت</label></div></div>
+                <div class="col-12"><div class="form-floating"><input class="form-control" id="address" name="address" value="{{ form.address|default:'' }}" placeholder="آدرس"><label for="address">آدرس</label></div></div>
+                <div class="col-12"><div class="form-floating"><textarea class="form-control" id="description" name="description" style="height:150px" placeholder="توضیحات">{{ form.description|default:'' }}</textarea><label for="description">توضیحات</label></div></div>
+              </div>
+              <div class="d-flex justify-content-end mt-4"><button class="btn btn-primary" type="button" data-editor-go="#location-tab-button"><i class="bi bi-arrow-left"></i> مرحله بعد</button></div>
+            </div>
+
+            <div class="tab-pane fade" id="location-tab">
+              <div class="row g-3">
+                <div class="col-md-6"><div class="form-floating"><input class="form-control coordinate-value" id="latitude" name="latitude" value="{{ form.latitude|default:'' }}" placeholder="35.6892" required><label for="latitude">Latitude / عرض جغرافیایی *</label><div class="invalid-feedback">عرض جغرافیایی الزامی است.</div></div></div>
+                <div class="col-md-6"><div class="form-floating"><input class="form-control coordinate-value" id="longitude" name="longitude" value="{{ form.longitude|default:'' }}" placeholder="51.3890" required><label for="longitude">Longitude / طول جغرافیایی *</label><div class="invalid-feedback">طول جغرافیایی الزامی است.</div></div></div>
+              </div>
+              <div class="alert alert-modern alert-success mt-3 mb-0"><i class="bi bi-info-circle"></i> روی نقشه کنار فرم کلیک کنید یا نشانگر را جابه‌جا کنید تا مختصات WGS84 به‌صورت خودکار پر شود.</div>
+              <div class="d-flex justify-content-between mt-4"><button class="btn btn-soft" type="button" data-editor-go="#basic-tab-button">مرحله قبل</button><button class="btn btn-primary" type="button" data-editor-go="#publish-tab-button">مرحله بعد</button></div>
+            </div>
+
+            <div class="tab-pane fade" id="publish-tab">
+              <div class="image-upload-preview mb-3" id="image-preview">
+                {% if place and place.image %}<img src="{{ place.image.url }}" alt="تصویر فعلی">{% else %}<div class="text-center"><i class="bi bi-cloud-arrow-up fs-1 text-success"></i><p class="mb-0 mt-2">تصویر مکان را انتخاب کنید</p></div>{% endif %}
+              </div>
+              <label class="form-label fw-bold" for="image">تصویر مکان</label>
+              <input class="form-control" id="image" type="file" name="image" accept="image/*" data-image-input="#image-preview">
+              <div class="form-check form-switch mt-4"><input class="form-check-input" type="checkbox" role="switch" id="is_enabled" name="is_enabled" {% if form.is_enabled %}checked{% endif %}><label class="form-check-label fw-bold" for="is_enabled">نمایش مکان در سایت</label><div class="form-text">اگر غیرفعال باشد، کاربران عادی این مکان را نمی‌بینند.</div></div>
+            </div>
+          </div>
+
+          <div class="form-action-bar">
+            <div class="action-group"><button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle"></i> ذخیره تغییرات</button><a class="btn btn-soft" href="{% url 'places:places' %}">انصراف</a></div>
+            {% if mode == 'edit' %}<a href="{% url 'places:delete' place.id %}" class="btn btn-outline-danger"><i class="bi bi-trash3"></i> حذف مکان</a>{% endif %}
+          </div>
+        </div>
+
+        <aside class="editor-map-card">
+          <div id="form-map"></div>
+          <div class="editor-map-help"><i class="bi bi-cursor-fill"></i><div><strong>انتخاب موقعیت روی نقشه</strong><p class="mb-0">نشانگر را روی محل دقیق مکان قرار دهید.</p></div></div>
+        </aside>
+      </div>
+    </form>
+
+    {% if mode == 'edit' %}
+    <section class="table-card-modern mt-4">
+      <div class="p-4 border-bottom"><h2 class="h4 fw-bold mb-1">نظرات این مکان</h2><p class="text-muted-sp mb-0">وضعیت نظرهای ثبت‌شده را مدیریت کنید.</p></div>
+      <div class="table-responsive"><table class="table align-middle"><thead><tr><th>کاربر</th><th>متن</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>{% for c in comments %}<tr><td>{{ c.name }}</td><td>{{ c.text|truncatechars:70 }}</td><td>{% if c.is_enabled %}<span class="badge status-badge-success">تأیید شده</span>{% else %}<span class="badge status-badge-warning">در انتظار</span>{% endif %}</td><td><div class="d-flex gap-2"><a class="btn btn-soft btn-sm" href="{% url 'places:comment_toggle' c.id %}">تغییر وضعیت</a><a class="btn btn-outline-danger btn-sm" href="{% url 'places:comment_delete' c.id %}">حذف</a></div></td></tr>{% empty %}<tr><td colspan="4" class="text-center text-muted-sp py-4">نظری ثبت نشده است.</td></tr>{% endfor %}</tbody></table></div>
+    </section>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(() => {
+  const latInput = document.getElementById('latitude');
+  const lngInput = document.getElementById('longitude');
+  const startLat = parseFloat(latInput.value) || 35.6892;
+  const startLng = parseFloat(lngInput.value) || 51.3890;
+  const map = L.map('form-map', {zoomControl:false}).setView([startLat, startLng], 12);
+  L.control.zoom({position:'topleft'}).addTo(map);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
+  const marker = L.marker([startLat, startLng], {draggable:true}).addTo(map);
+  const setCoords = (latlng) => { latInput.value = latlng.lat.toFixed(6); lngInput.value = latlng.lng.toFixed(6); marker.setLatLng(latlng); };
+  map.on('click', (event) => setCoords(event.latlng));
+  marker.on('dragend', (event) => setCoords(event.target.getLatLng()));
+  document.querySelectorAll('[data-bs-toggle="pill"]').forEach((tab) => tab.addEventListener('shown.bs.tab', () => setTimeout(() => map.invalidateSize(), 100)));
+})();
+</script>
+{% endblock %}

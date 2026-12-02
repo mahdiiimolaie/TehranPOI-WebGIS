@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}{% if mode == 'admin' %}ثبت مدیر{% else %}ثبت‌نام{% endif %} | سپهران{% endblock %}
+{% block content %}
+<section class="auth-page">
+  <div class="auth-shell">
+    <div class="auth-visual">
+      <div class="auth-visual-content">
+        <a class="sepehran-brand" href="{% url 'places:index' %}"><span class="brand-symbol"><i class="bi bi-geo-alt-fill"></i></span><span class="brand-copy"><strong>سپهران</strong><small>سامانه هوشمند فضاهای تفریحی تهران</small></span></a>
+        <div class="auth-visual-copy">
+          <span class="section-kicker text-white">{% if mode == 'admin' %}مدیریت کاربران{% else %}عضویت در سپهران{% endif %}</span>
+          <h2 class="mt-3">{% if mode == 'admin' %}یک مدیر جدید به سامانه اضافه کنید.{% else %}شهر را شخصی‌تر کشف کنید.{% endif %}</h2>
+          <p>{% if mode == 'admin' %}این دسترسی فقط برای مدیر فعال است و کاربر جدید با نقش مدیر ساخته می‌شود.{% else %}با عضویت می‌توانید امتیاز بدهید، نظر ثبت کنید و از امکانات تعاملی سامانه استفاده کنید.{% endif %}</p>
+        </div>
+      </div>
+    </div>
+    <div class="auth-form-panel">
+      <span class="section-kicker">{% if mode == 'admin' %}ثبت مدیر{% else %}ایجاد حساب{% endif %}</span>
+      <h1 class="mt-3">{% if mode == 'admin' %}مدیر جدید{% else %}ثبت‌نام کاربر{% endif %}</h1>
+      <p>اطلاعات زیر را کامل کنید.</p>
+      {% if errors %}<div class="error-list mt-3">{% for error in errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+      <form method="post" class="needs-validation" novalidate>{% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-6"><div class="form-floating"><input class="form-control" id="first_name" name="first_name" value="{{ form_data.first_name|default:'' }}" placeholder="نام" required><label for="first_name">نام *</label></div></div>
+          <div class="col-md-6"><div class="form-floating"><input class="form-control" id="last_name" name="last_name" value="{{ form_data.last_name|default:'' }}" placeholder="نام خانوادگی" required><label for="last_name">نام خانوادگی *</label></div></div>
+          <div class="col-md-6"><div class="form-floating"><input class="form-control" id="signup_username" name="username" value="{{ form_data.username|default:'' }}" autocomplete="username" placeholder="نام کاربری" required><label for="signup_username">نام کاربری *</label></div></div>
+          <div class="col-md-6"><div class="form-floating"><input class="form-control" id="email" type="email" name="email" value="{{ form_data.email|default:'' }}" placeholder="ایمیل" required><label for="email">ایمیل *</label></div></div>
+          <div class="col-md-6"><div class="form-floating"><input class="form-control" id="phone" name="phone" value="{{ form_data.phone|default:'' }}" placeholder="شماره تماس"><label for="phone">شماره تماس</label></div></div>
+          <div class="col-md-6"><div class="form-floating"><input class="form-control" id="birth_date" type="date" name="birth_date" value="{{ form_data.birth_date|default:'' }}" placeholder="تاریخ تولد"><label for="birth_date">تاریخ تولد</label></div></div>
+          <div class="col-md-6"><div class="password-field"><div class="form-floating"><input class="form-control" id="signup-password" type="password" name="password" autocomplete="new-password" placeholder="رمز عبور" required><label for="signup-password">رمز عبور *</label></div><button class="password-toggle" type="button" data-password-toggle="signup-password" aria-label="نمایش رمز"><i class="bi bi-eye"></i></button></div></div>
+          <div class="col-md-6"><div class="password-field"><div class="form-floating"><input class="form-control" id="confirm-password" type="password" name="confirm_password" autocomplete="new-password" placeholder="تکرار رمز" required><label for="confirm-password">تکرار رمز عبور *</label></div><button class="password-toggle" type="button" data-password-toggle="confirm-password" aria-label="نمایش رمز"><i class="bi bi-eye"></i></button></div></div>
+        </div>
+        <button class="btn btn-primary btn-lg w-100 mt-4" type="submit"><i class="bi bi-person-check"></i> {% if mode == 'admin' %}ثبت مدیر{% else %}ایجاد حساب{% endif %}</button>
+      </form>
+      {% if mode != 'admin' %}<div class="auth-switch">قبلاً ثبت‌نام کرده‌اید؟ <a class="fw-bold" href="{% url 'login' %}">وارد شوید</a></div>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

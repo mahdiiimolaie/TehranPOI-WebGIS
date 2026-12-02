@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}داشبورد مدیریتی | سپهران{% endblock %}
+{% block extra_head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container-fluid app-container">
+    <div class="page-hero-inner">
+      <div class="page-hero-copy"><span class="section-kicker">مرکز کنترل سپهران</span><h1 class="page-title">داشبورد مدیریتی</h1><p>وضعیت داده‌ها، توزیع انواع مکان‌ها و گزارش فضایی مناطق تهران را یکجا بررسی کنید.</p></div>
+      <div class="page-actions"><a class="btn btn-soft" href="{% url 'admin_signup' %}"><i class="bi bi-person-plus"></i> ثبت مدیر</a><a class="btn btn-primary" href="{% url 'places:create' %}"><i class="bi bi-plus-lg"></i> ثبت مکان</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="dashboard-shell section-space-sm pt-0">
+  <div class="container-fluid app-container">
+    <form method="get" class="dashboard-filter-bar">
+      <div class="dashboard-filter-copy"><span class="filter-icon"><i class="bi bi-funnel"></i></span><div><strong>گزارش منطقه‌ای</strong><small>با انتخاب منطقه، شاخص‌ها و نمودارهای اصلی فیلتر می‌شوند.</small></div></div>
+      <div class="dashboard-filter-actions">
+        <select class="form-select" name="district" aria-label="انتخاب منطقه">
+          <option value="">کل تهران</option>
+          {% for district in districts %}<option value="{{ district.number }}" {% if selected_district == district.number|stringformat:'s' %}selected{% endif %}>{{ district.name }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-primary" type="submit">اعمال</button>
+        {% if selected_district %}<a class="btn btn-soft" href="{% url 'places:stats' %}"><i class="bi bi-x-lg"></i></a>{% endif %}
+      </div>
+    </form>
+
+    <div class="kpi-grid">
+      <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon"><i class="bi bi-geo-alt"></i></span><small>کل اماکن</small></div><strong>{{ total_places }}</strong></article>
+      <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon"><i class="bi bi-eye"></i></span><small>قابل نمایش</small></div><strong>{{ enabled_places }}</strong></article>
+      <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon"><i class="bi bi-star"></i></span><small>امتیاز ثبت‌شده</small></div><strong>{{ total_ratings }}</strong></article>
+      <article class="kpi-card"><div class="kpi-top"><span class="kpi-icon"><i class="bi bi-chat-square-text"></i></span><small>نظرات</small></div><strong>{{ total_comments }}</strong></article>
+    </div>
+
+    <div class="dashboard-grid">
+      <article class="dashboard-card">
+        <div class="dashboard-card-head"><div><h2>توزیع نوع مکان</h2><p>سهم دسته‌بندی‌های مختلف از داده‌های انتخابی</p></div><span class="badge text-bg-light">Category</span></div>
+        <div class="chart-frame"><canvas id="categoryChart"></canvas></div>
+      </article>
+      <article class="dashboard-card">
+        <div class="dashboard-card-head"><div><h2>وضعیت مکان‌ها</h2><p>مقایسه تعداد مکان‌ها بر اساس وضعیت فعالیت</p></div><span class="badge text-bg-light">Status</span></div>
+        <div class="chart-frame"><canvas id="statusChart"></canvas></div>
+      </article>
+
+      {% if district_rows %}
+      <article class="dashboard-card dashboard-card-wide">
+        <div class="dashboard-card-head"><div><h2>توزیع اماکن در مناطق تهران</h2></div><a class="btn btn-soft btn-sm" href="{% url 'webgis:map' %}"><i class="bi bi-map"></i> نقشه تحلیلی</a></div>
+        <div class="chart-frame"><canvas id="districtChart"></canvas></div>
+      </article>
+      {% endif %}
+    </div>
+
+    {% if district_rows %}
+    <article class="dashboard-card mb-3">
+      <div class="dashboard-card-head"><div><h2>جزئیات آماری مناطق</h2><p>تفکیک تعداد مکان‌ها بر اساس دسته‌بندی</p></div></div>
+      <div class="dashboard-table-wrap"><table class="table align-middle"><thead><tr><th>منطقه</th><th>کل</th><th>پارک</th><th>شهربازی</th><th>تفریحی</th><th>جنگلی</th><th>سایر</th></tr></thead><tbody>{% for row in district_rows %}<tr><td><strong>{{ row.name }}</strong></td><td><span class="badge text-bg-success">{{ row.total }}</span></td><td>{{ row.parks }}</td><td>{{ row.amusements }}</td><td>{{ row.recreational }}</td><td>{{ row.forests }}</td><td>{{ row.others }}</td></tr>{% endfor %}</tbody></table></div>
+    </article>
+    {% else %}
+    <div class="empty-state mb-3"><span class="empty-state-icon"><i class="bi bi-map"></i></span><h3>لایه مناطق هنوز وارد نشده است</h3><p class="text-muted-sp">برای فعال شدن گزارش منطقه‌ای، لایه مناطق ۲۲گانه تهران را مطابق راهنمای پروژه وارد کنید.</p></div>
+    {% endif %}
+
+    <div class="dashboard-grid">
+      <article class="dashboard-card">
+        <div class="dashboard-card-head"><div><h2>پربحث‌ترین اماکن</h2><p>مکان‌هایی با بیشترین نظر ثبت‌شده</p></div></div>
+        <div class="dashboard-table-wrap"><table class="table align-middle"><tbody>{% for place in top_commented %}<tr><td><a class="fw-bold" href="{% url 'places:detail' place.id %}">{{ place.title }}</a></td><td class="text-end"><span class="badge text-bg-light">{{ place.comments_count }} نظر</span></td></tr>{% empty %}<tr><td class="text-center text-muted-sp py-4">داده‌ای وجود ندارد.</td></tr>{% endfor %}</tbody></table></div>
+      </article>
+      <article class="dashboard-card">
+        <div class="dashboard-card-head"><div><h2>آخرین داده‌ها</h2><p>تازه‌ترین مکان‌های ثبت‌شده</p></div></div>
+        <div class="dashboard-table-wrap"><table class="table align-middle"><tbody>{% for place in latest_places %}<tr><td><a class="fw-bold" href="{% url 'places:detail' place.id %}">{{ place.title }}</a><small class="d-block text-muted-sp">{{ place.get_category_display }}</small></td><td class="text-end"><span class="badge {% if place.status == 'ACTIVE' %}status-badge-success{% else %}status-badge-warning{% endif %}">{{ place.get_status_display }}</span></td></tr>{% empty %}<tr><td class="text-center text-muted-sp py-4">داده‌ای وجود ندارد.</td></tr>{% endfor %}</tbody></table></div>
+      </article>
+    </div>
+
+    <div class="export-panel">
+      <div><h2 class="h4 fw-bold mb-0">خروجی و مدیریت داده</h2><p>داده‌ها را دریافت کنید یا به ابزارهای مدیریتی دسترسی داشته باشید.</p></div>
+      <div class="export-actions"><a class="btn btn-soft" href="{% url 'places:export_places' %}"><i class="bi bi-filetype-csv"></i> CSV</a><a class="btn btn-soft" href="{% url 'places:export_geojson' %}"><i class="bi bi-braces"></i> GeoJSON</a><a class="btn btn-light" href="{% url 'webgis:map' %}"><i class="bi bi-camera"></i> خروجی نقشه</a><a class="btn btn-light" href="{% url 'places:comments_manage' %}"><i class="bi bi-chat-square-text"></i> نظرات</a></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+  Chart.defaults.font.family = 'B Nazanin, Tahoma, sans-serif';
+  Chart.defaults.color = '#718078';
+  const base = {responsive:true, maintainAspectRatio:false, animation:{duration:650}, plugins:{legend:{labels:{usePointStyle:true, boxWidth:8, padding:18}}}};
+  const gridColor = 'rgba(31,107,82,.08)';
+  const palette = ['#1f6b52','#87ad98','#d39b48','#d4574f','#6d7890'];
+
+  new Chart(document.getElementById('categoryChart'), {type:'doughnut', data:{labels:{{ category_labels|safe }}, datasets:[{data:{{ category_counts|safe }}, backgroundColor:palette, borderWidth:0, hoverOffset:7}]}, options:{...base, cutout:'68%', plugins:{...base.plugins, legend:{position:'bottom', labels:{usePointStyle:true, boxWidth:8, padding:18}}}}});
+  new Chart(document.getElementById('statusChart'), {type:'bar', data:{labels:{{ status_labels|safe }}, datasets:[{data:{{ status_counts|safe }}, backgroundColor:'#1f6b52', borderRadius:10, borderSkipped:false, maxBarThickness:42}]}, options:{...base, plugins:{...base.plugins, legend:{display:false}}, scales:{x:{grid:{display:false}, border:{display:false}}, y:{beginAtZero:true, ticks:{precision:0}, grid:{color:gridColor}, border:{display:false}}}}});
+  {% if district_rows %}
+  new Chart(document.getElementById('districtChart'), {type:'bar', data:{labels:{{ district_labels|safe }}, datasets:[{label:'تعداد مکان', data:{{ district_counts|safe }}, backgroundColor:'#3f8068', borderRadius:8, borderSkipped:false}]}, options:{...base, plugins:{...base.plugins, legend:{display:false}}, scales:{x:{grid:{display:false}, border:{display:false}}, y:{beginAtZero:true, ticks:{precision:0}, grid:{color:gridColor}, border:{display:false}}}}});
+  {% endif %}
+})();
+</script>
+{% endblock %}

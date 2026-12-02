@@ -1,0 +1,41 @@
+# Python virtual environments and bytecode
+/venv/
+/.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Local environment variables
+.env
+.env.*
+!.env.example
+
+# Django uploads and collectstatic output
+/media/
+/staticfiles/
+
+# Local credentials and private keys
+.pgpass
+pgpass.conf
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Local database backups and logs
+*.dump
+*.backup
+*.sql.gz
+/backups/
+/dumps/
+*.log
+
+# Local editor and OS files
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local copies of the original project archive
+/Sepehran*.zip

@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block title %}پنل کاربری | سپهران{% endblock %}
+{% block content %}
+<section class="profile-page">
+  <div class="container-fluid app-container">
+    <div class="profile-heading">
+      <div>
+        <span class="section-kicker">حساب سپهران</span>
+        <h1>پنل کاربری</h1>
+        <p>اطلاعات حساب خود را مشاهده و در صورت نیاز ویرایش کنید.</p>
+      </div>
+      <a class="btn btn-soft" href="{% url 'places:index' %}"><i class="bi bi-arrow-right"></i> بازگشت به خانه</a>
+    </div>
+
+    {% if errors %}
+    <div class="error-list mb-4">{% for error in errors %}<p>{{ error }}</p>{% endfor %}</div>
+    {% endif %}
+
+    <div class="profile-layout">
+      <aside class="profile-summary-card">
+        <div class="profile-avatar-lg">{{ profile_user.first_name|default:profile_user.username|first|upper }}</div>
+        <h2>{{ profile_user.get_full_name }}</h2>
+        <p dir="ltr">@{{ profile_user.username }}</p>
+        <span class="profile-role-badge"><i class="bi {% if profile_user.role == 'ADMIN' %}bi-shield-check{% else %}bi-person-check{% endif %}"></i> {{ profile_user.get_role_display }}</span>
+
+        <div class="profile-facts">
+          <div><span><i class="bi bi-envelope"></i> ایمیل</span><strong dir="ltr">{{ profile_user.email }}</strong></div>
+          <div><span><i class="bi bi-telephone"></i> شماره تماس</span><strong dir="ltr">{{ profile_user.phone|default:'ثبت نشده' }}</strong></div>
+          <div><span><i class="bi bi-calendar3"></i> تاریخ عضویت</span><strong>{{ profile_user.created_at|date:'Y/m/d' }}</strong></div>
+          <div><span><i class="bi bi-star"></i> امتیازهای ثبت‌شده</span><strong>{{ profile_user.place_ratings.count }}</strong></div>
+        </div>
+      </aside>
+
+      <div class="profile-form-card">
+        <div class="profile-card-title">
+          <div><span class="section-kicker">ویرایش حساب</span><h2>اطلاعات شخصی</h2></div>
+          <i class="bi bi-person-gear"></i>
+        </div>
+
+        <form method="post" class="needs-validation" novalidate>
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="form-floating"><input class="form-control" id="profile-first-name" name="first_name" value="{{ form_data.first_name|default:profile_user.first_name }}" placeholder="نام" required><label for="profile-first-name">نام *</label></div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-floating"><input class="form-control" id="profile-last-name" name="last_name" value="{{ form_data.last_name|default:profile_user.last_name }}" placeholder="نام خانوادگی" required><label for="profile-last-name">نام خانوادگی *</label></div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-floating"><input class="form-control" id="profile-username" name="username" value="{{ form_data.username|default:profile_user.username }}" autocomplete="username" placeholder="نام کاربری" required><label for="profile-username">نام کاربری *</label></div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-floating"><input class="form-control" id="profile-email" type="email" name="email" value="{{ form_data.email|default:profile_user.email }}" placeholder="ایمیل" required><label for="profile-email">ایمیل *</label></div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-floating"><input class="form-control" id="profile-phone" name="phone" value="{{ form_data.phone|default:profile_user.phone }}" placeholder="شماره تماس" dir="ltr"><label for="profile-phone">شماره تماس</label></div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-floating"><input class="form-control" id="profile-birth-date" type="date" name="birth_date" value="{% if form_data %}{{ form_data.birth_date }}{% elif profile_user.birth_date %}{{ profile_user.birth_date|date:'Y-m-d' }}{% endif %}" placeholder="تاریخ تولد"><label for="profile-birth-date">تاریخ تولد</label></div>
+            </div>
+          </div>
+
+          <div class="profile-password-section">
+            <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
+              <div><h3>تغییر رمز عبور</h3><p>این بخش اختیاری است. برای حفظ رمز فعلی، فیلدها را خالی بگذارید.</p></div>
+              <span class="security-pill"><i class="bi bi-lock"></i> اطلاعات امن</span>
+            </div>
+            <div class="row g-3">
+              <div class="col-lg-4">
+                <div class="password-field"><div class="form-floating"><input class="form-control" id="profile-current-password" type="password" name="current_password" autocomplete="current-password" placeholder="رمز فعلی"><label for="profile-current-password">رمز عبور فعلی</label></div><button class="password-toggle" type="button" data-password-toggle="profile-current-password" aria-label="نمایش رمز"><i class="bi bi-eye"></i></button></div>
+              </div>
+              <div class="col-lg-4">
+                <div class="password-field"><div class="form-floating"><input class="form-control" id="profile-new-password" type="password" name="new_password" autocomplete="new-password" placeholder="رمز جدید"><label for="profile-new-password">رمز عبور جدید</label></div><button class="password-toggle" type="button" data-password-toggle="profile-new-password" aria-label="نمایش رمز"><i class="bi bi-eye"></i></button></div>
+              </div>
+              <div class="col-lg-4">
+                <div class="password-field"><div class="form-floating"><input class="form-control" id="profile-confirm-password" type="password" name="confirm_password" autocomplete="new-password" placeholder="تکرار رمز"><label for="profile-confirm-password">تکرار رمز جدید</label></div><button class="password-toggle" type="button" data-password-toggle="profile-confirm-password" aria-label="نمایش رمز"><i class="bi bi-eye"></i></button></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="profile-form-actions">
+            <small><i class="bi bi-info-circle"></i> نقش حساب و تاریخ عضویت فقط قابل مشاهده هستند.</small>
+            <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-check2-circle"></i> ذخیره تغییرات</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

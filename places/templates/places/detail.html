@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% block title %}{{ place.title }} | سپهران{% endblock %}
+{% block content %}
+<section class="page-hero pb-3">
+  {% comment %} <div class="container-fluid app-container">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'places:index' %}">خانه</a></li><li class="breadcrumb-item"><a href="{% url 'places:places' %}">اماکن</a></li><li class="breadcrumb-item active">{{ place.title }}</li></ol></nav>
+  </div> {% endcomment %}
+</section>
+
+<section class="detail-page">
+  <div class="container-fluid app-container">
+    <div class="detail-hero-grid">
+      <div class="detail-media-card">
+        {% if place.image %}<img src="{{ place.image.url }}" alt="{{ place.title }}">{% else %}<div class="detail-media-placeholder"><i class="bi bi-image"></i></div>{% endif %}
+        <div class="detail-media-overlay">
+          <span><i class="bi bi-geo-alt-fill"></i> {{ place.address|default:'تهران'|truncatechars:55 }}</span>
+          <span class="category-badge">{{ place.get_category_display }}</span>
+        </div>
+      </div>
+
+      <article class="detail-panel">
+        <div class="detail-title-row">
+          <div>
+            <span class="category-badge">
+              {% if place.category == 'PARK' %}<i class="bi bi-tree-fill"></i>{% elif place.category == 'FOREST' %}<i class="bi bi-trees"></i>{% elif place.category == 'AMUSEMENT' %}<i class="bi bi-ticket-perforated-fill"></i>{% elif place.category == 'RECREATIONAL' %}<i class="bi bi-stars"></i>{% else %}<i class="bi bi-building"></i>{% endif %}
+              {{ place.get_category_display }}
+            </span>
+            <h1>{{ place.title }}</h1>
+          </div>
+          {% if is_admin %}<a class="btn btn-soft btn-icon" href="{% url 'places:edit' place.id %}" aria-label="ویرایش مکان" data-bs-toggle="tooltip" title="ویرایش مکان"><i class="bi bi-pencil"></i></a>{% endif %}
+        </div>
+
+        <div class="rating-inline mt-1">
+          <i class="bi bi-star-fill rating-star"></i>
+          {% if rating_avg is not None %}<strong id="detail-rating-value">{{ rating_avg }}</strong><span></span><small id="detail-rating-count"> ({{ rating_count }} رای)</small>{% else %}<strong id="detail-rating-value">—</strong><small id="detail-rating-count">امتیازی ثبت نشده</small>{% endif %}
+        </div>
+
+        <p class="detail-description mt-3">{{ place.description|default:'توضیحی برای این مکان ثبت نشده است.' }}</p>
+
+        <div class="detail-info-grid">
+          <div class="detail-info-item"><span class="info-icon"><i class="bi bi-geo-alt"></i></span><div><small>آدرس</small><strong>{{ place.address|default:'ثبت نشده' }}</strong></div></div>
+          <div class="detail-info-item"><span class="info-icon"><i class="bi bi-cash-coin"></i></span><div><small>هزینه</small><strong>{% if place.price %}{{ place.price }} تومان{% else %}رایگان / نامشخص{% endif %}</strong></div></div>
+          <div class="detail-info-item"><span class="info-icon"><i class="bi bi-telephone"></i></span><div><small>تلفن</small><strong>{{ place.phone|default:'ثبت نشده' }}</strong></div></div>
+          {% comment %} <div class="detail-info-item"><span class="info-icon"><i class="bi bi-crosshair"></i></span><div><small>مختصات WGS84</small><strong class="coordinate-value">{{ place.latitude|default:'-' }}, {{ place.longitude|default:'-' }}</strong></div></div> {% endcomment %}
+        </div>
+
+        <div class="detail-actions">
+          <a class="btn btn-soft" href="{% url 'webgis:map' %}?place={{ place.id }}"><i class="bi bi-pin-map"></i> مشاهده روی نقشه</a>
+          {% if place.has_coordinates %}<button class="btn btn-primary" type="button" data-google-route data-lat="{{ place.latitude }}" data-lng="{{ place.longitude }}"><i class="bi bi-google"></i> مسیریابی با Google Maps</button>{% endif %}
+          {% if is_admin %}<a class="btn btn-outline-primary" href="{% url 'places:edit' place.id %}"><i class="bi bi-pencil-square"></i> ویرایش</a>{% endif %}
+        </div>
+      </article>
+    </div>
+
+    <div class="detail-content-grid">
+      <div>
+        <section class="content-card comments-card mt-0">
+          <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+            <div><span class="section-kicker">دیدگاه کاربران</span><h2 class="mt-2 mb-0">نظرات درباره این مکان</h2></div>
+            <span class="badge text-bg-light">{{ comments|length }} نظر</span>
+          </div>
+
+          {% if is_logged_in %}
+          <form method="post" class="comment-form-shell needs-validation" novalidate>{% csrf_token %}
+            {% if errors %}<div class="error-list mb-3">{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+            <div class="form-floating mb-3"><textarea class="form-control" id="commentText" name="text" style="height:120px" placeholder="نظر خود را بنویسید" required></textarea><label for="commentText">نظر شما</label><div class="invalid-feedback">متن نظر را وارد کنید.</div></div>
+            <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap"><small class="text-muted-sp">نظر بعد از تأیید مدیر نمایش داده می‌شود.</small><button class="btn btn-primary" type="submit"><i class="bi bi-send"></i> ثبت نظر</button></div>
+          </form>
+          {% else %}
+          <div class="rating-login-card mb-3"><i class="bi bi-person-lock"></i> برای ثبت نظر ابتدا <a class="fw-bold text-decoration-underline" href="{% url 'login' %}?next={{ request.path|urlencode }}">وارد حساب شوید</a>.</div>
+          {% endif %}
+
+          <div class="mt-3">
+            {% for c in comments %}
+            <article class="comment-item-modern">
+              <span class="comment-avatar">{{ c.name|first|upper }}</span>
+              <div><div class="comment-head"><strong>{{ c.name }}</strong><time>{{ c.created_at|date:'Y/m/d H:i' }}</time></div><p>{{ c.text }}</p></div>
+            </article>
+            {% empty %}
+            <div class="empty-state py-5"><span class="empty-state-icon"><i class="bi bi-chat-square-text"></i></span><h3>هنوز نظری ثبت نشده است</h3><p class="text-muted-sp mb-0">اولین تجربه را شما با دیگران به اشتراک بگذارید.</p></div>
+            {% endfor %}
+          </div>
+        </section>
+      </div>
+
+      <aside>
+        <section class="content-card rating-card" data-rate-url="{% url 'places:rate' place.id %}" data-current-score="{{ user_rating|default:'' }}">
+          <span class="section-kicker">امتیاز مکان</span>
+          <div class="average-rating-block mt-3">
+            <div>
+              <div class="average-rating-number"><strong id="rating-average-text">{% if rating_avg is not None %}{{ rating_avg }}{% else %}—{% endif %}</strong><span>/ 5</span></div>
+              <small class="text-muted-sp" id="rating-count-text">{% if rating_count %}بر اساس {{ rating_count }} رای{% else %}امتیازی ثبت نشده{% endif %}</small>
+            </div>
+            <div class="average-stars-meter" aria-hidden="true"><span class="stars-base">★★★★★</span><span class="stars-fill" id="average-stars-fill" style="width:{{ rating_percent|floatformat:0 }}%">★★★★★</span></div>
+          </div>
+
+          {% if is_logged_in %}
+          <div class="rating-vote-zone">
+            <strong>امتیاز شما</strong>
+            <p>با انتخاب ستاره، امتیاز بدون نیاز به ثبت نظر ذخیره می‌شود.</p>
+            <div class="star-rating" id="star-rating" role="radiogroup" aria-label="ثبت امتیاز از یک تا پنج">
+              {% for score in "12345" %}<button type="button" class="star-btn" data-score="{{ score }}" aria-label="{{ score }} ستاره" role="radio" aria-checked="false"><i class="bi bi-star-fill"></i></button>{% endfor %}
+            </div>
+            <div class="rating-help" id="rating-help">یکی از ستاره‌ها را انتخاب کنید.</div>
+          </div>
+          {% else %}
+          <div class="rating-login-card mt-3"><i class="bi bi-star"></i> برای ثبت امتیاز ابتدا <a class="fw-bold text-decoration-underline" href="{% url 'login' %}?next={{ request.path|urlencode }}">وارد حساب شوید.</a></div>
+          {% endif %}
+        </section>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+{% if is_logged_in %}
+<script>
+(() => {
+  const panel = document.querySelector('.rating-card[data-rate-url]');
+  const stars = [...document.querySelectorAll('.star-btn')];
+  if (!panel || !stars.length) return;
+
+  let current = Number(panel.dataset.currentScore || 0);
+  const averageText = document.getElementById('rating-average-text');
+  const detailValue = document.getElementById('detail-rating-value');
+  const countText = document.getElementById('rating-count-text');
+  const detailCount = document.getElementById('detail-rating-count');
+  const fill = document.getElementById('average-stars-fill');
+  const help = document.getElementById('rating-help');
+
+  const paint = (score) => stars.forEach((button) => {
+    const active = Number(button.dataset.score) <= score;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-checked', Number(button.dataset.score) === score ? 'true' : 'false');
+  });
+
+  const csrfToken = () => document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)?.[1] ? decodeURIComponent(document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)[1]) : '';
+
+  stars.forEach((button) => {
+    button.addEventListener('mouseenter', () => paint(Number(button.dataset.score)));
+    button.addEventListener('focus', () => paint(Number(button.dataset.score)));
+    button.addEventListener('click', async () => {
+      const score = Number(button.dataset.score);
+      stars.forEach((item) => item.disabled = true);
+      help.textContent = 'در حال ثبت امتیاز...';
+      try {
+        const response = await fetch(panel.dataset.rateUrl, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':csrfToken(),'X-Requested-With':'XMLHttpRequest'}, body:JSON.stringify({score})});
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.error || 'ثبت امتیاز ناموفق بود.');
+        current = data.user_rating;
+        paint(current);
+        averageText.textContent = data.rating_avg;
+        detailValue.textContent = data.rating_avg;
+        countText.textContent = `بر اساس ${data.rating_count} رأی`;
+        detailCount.textContent = `· ${data.rating_count} رأی`;
+        fill.style.width = `${data.rating_percent}%`;
+        help.innerHTML = '<i class="bi bi-check-circle-fill text-success"></i> امتیاز شما ثبت شد و قابل تغییر است.';
+      } catch (error) {
+        help.textContent = error.message || 'ثبت امتیاز ناموفق بود.';
+        paint(current);
+      } finally { stars.forEach((item) => item.disabled = false); }
+    });
+  });
+  document.getElementById('star-rating').addEventListener('mouseleave', () => paint(current));
+  paint(current);
+})();
+</script>
+{% endif %}
+{% endblock %}
